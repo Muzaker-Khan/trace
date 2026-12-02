@@ -1,0 +1,10 @@
+# Only for tests and evaluations, not for running the engine.
+# Pinned on purpose, as in requirements.txt.
+hypothesis==6.170.14
+pyflakes==3.4.0
+# The classifier detector (ProtectAI deberta-v3-base-prompt-injection-v2, Apache-2.0).
+numpy==2.5.4
+onnxruntime==1.31.1
+tokenizers==0.23.3
+# Reading public benchmarks distributed as Parquet.
+pyarrow==26.0.0

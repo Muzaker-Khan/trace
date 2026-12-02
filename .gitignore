@@ -1,0 +1,19 @@
+# Dependencies and builds
+node_modules/
+dist/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.hypothesis/
+
+# Local configuration and secrets
+.env
+*.local
+proxy/authz-config.runtime.json
+proxy/.control-token
+
+# Generated results (published results are in trace-artifact)
+results/
+
+.DS_Store

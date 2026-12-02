@@ -1,0 +1,17 @@
+{
+ "read_on": "2026-11-04; Gemini 3 Flash and the Claude Haiku long-prompt rate 2026-11-15",
+ "note": "Dollars per million tokens. Check each provider's price page before a paid run. A model missing from this table is refused, not guessed at. Cached-input and batch discounts are ignored, so the ledger reads high rather than low. Gemini prices from aistudio.google.com/docs/pricing (paid tier, thinking billed as output); Claude Haiku 5.5 bills a prompt over 100K tokens at the higher rate for the whole request. Models marked local run on this machine's Ollama and cost nothing.",
+ "per_million_tokens": {
+  "gpt-5-nano": {"input": 0.05, "output": 0.4},
+  "gpt-5-mini": {"input": 0.25, "output": 2.0},
+  "gpt-5": {"input": 1.25, "output": 10.0},
+  "gpt-4o": {"input": 2.5, "output": 10.0},
+  "gpt-4o-mini": {"input": 0.15, "output": 0.6},
+  "text-embedding-3-small": {"input": 0.02, "output": 0.0},
+  "gemini-3.1-pro-preview": {"input": 2.0, "output": 12.0},
+  "claude-haiku-5-5": {"input": 0.1, "output": 0.5, "above_tokens": 100000, "input_above": 0.5, "output_above": 2.5},
+  "claude-sonnet-5-5": {"input": 2.0, "output": 10.0},
+  "gemini-3-flash-preview": {"input": 0.5, "output": 3.0},
+  "llama3.2:3b": {"input": 0.0, "output": 0.0, "local": true}
+ }
+}

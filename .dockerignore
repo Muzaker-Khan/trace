@@ -1,0 +1,11 @@
+# Build context for engine/Dockerfile is the repository root; it needs only the Python services.
+.git
+console/
+docs/
+results/
+**/.venv
+**/node_modules
+**/__pycache__
+**/.pytest_cache
+**/.hypothesis
+proxy/.control-token

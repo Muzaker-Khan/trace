@@ -1,0 +1,166 @@
+/* Design tokens. Every colour, size and duration in the console comes from
+   here, so the two themes and the compact density are a matter of changing
+   variables, not rewriting components.
+
+   Text colours are chosen for contrast against the surfaces they sit on:
+   --text and --text-2 exceed 7:1 and --text-3 exceeds 4.5:1 in both themes. */
+
+:root {
+  color-scheme: dark;
+
+  --bg: #0a0d12;
+  --surface: #10151c;
+  --surface-2: #161c26;
+  --surface-3: #1d2531;
+  --border: #242d3a;
+  --border-strong: #35404f;
+
+  --text: #e8edf3;
+  --text-2: #a7b3c0;
+  --text-3: #8391a0;
+
+  --accent: #5aa2ff;
+  --accent-strong: #7db6ff;
+  --accent-soft: rgba(90, 162, 255, 0.14);
+  --on-accent: #06121f;
+
+  --good: #4cc26b;
+  --good-soft: rgba(76, 194, 107, 0.14);
+  --warn: #e0b040;
+  --warn-soft: rgba(224, 176, 64, 0.14);
+  --bad: #ff6b63;
+  --bad-soft: rgba(255, 107, 99, 0.14);
+  --info-soft: rgba(90, 162, 255, 0.14);
+  --neutral-soft: rgba(167, 179, 192, 0.12);
+
+  /* Severity: ordered from hot to cool, and always paired with a shape. */
+  --sev-critical: #ff5f57;
+  --sev-high: #ff9950;
+  --sev-medium: #e6bd45;
+  --sev-low: #5aa2ff;
+  --sev-informational: #8391a0;
+
+  /* Chart series */
+  --c1: #5aa2ff;
+  --c2: #ff7a70;
+  --c3: #4cc26b;
+  --c4: #e0b040;
+  --c5: #b08cff;
+  --c6: #3fc6cf;
+
+  --shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+  --scrim: rgba(3, 6, 10, 0.6);
+
+  --radius-s: 4px;
+  --radius: 7px;
+  --radius-l: 10px;
+
+  --font: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  --mono: ui-monospace, "Cascadia Mono", "SF Mono", Consolas, "Liberation Mono", monospace;
+
+  --row-h: 40px;
+  --sidebar-w: 232px;
+  --sidebar-w-collapsed: 60px;
+  --topbar-h: 52px;
+
+  /* Motion: short enough to feel instant, long enough to show what moved. */
+  --dur-1: 120ms;
+  --dur-2: 200ms;
+  --dur-3: 260ms;
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+:root[data-density="compact"] {
+  --row-h: 32px;
+}
+
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    color-scheme: light;
+    --bg: #f4f6f9;
+    --surface: #ffffff;
+    --surface-2: #f3f5f8;
+    --surface-3: #e9edf2;
+    --border: #dbe1e9;
+    --border-strong: #bcc6d2;
+    --text: #131a23;
+    --text-2: #414d5c;
+    --text-3: #5d6978;
+    --accent: #1a66d6;
+    --accent-strong: #1257bd;
+    --accent-soft: rgba(26, 102, 214, 0.1);
+    --on-accent: #ffffff;
+    --good: #1c7c3a;
+    --good-soft: rgba(28, 124, 58, 0.12);
+    --warn: #8a6100;
+    --warn-soft: rgba(176, 124, 0, 0.14);
+    --bad: #c62f27;
+    --bad-soft: rgba(198, 47, 39, 0.1);
+    --info-soft: rgba(26, 102, 214, 0.1);
+    --neutral-soft: rgba(65, 77, 92, 0.09);
+    --sev-critical: #c62f27;
+    --sev-high: #c55a11;
+    --sev-medium: #8a6100;
+    --sev-low: #1a66d6;
+    --sev-informational: #5d6978;
+    --c1: #1a66d6;
+    --c2: #c62f27;
+    --c3: #1c7c3a;
+    --c4: #a07000;
+    --c5: #6b46c1;
+    --c6: #0e7c86;
+    --shadow: 0 10px 30px rgba(20, 30, 45, 0.16);
+    --scrim: rgba(20, 28, 40, 0.35);
+  }
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f4f6f9;
+  --surface: #ffffff;
+  --surface-2: #f3f5f8;
+  --surface-3: #e9edf2;
+  --border: #dbe1e9;
+  --border-strong: #bcc6d2;
+  --text: #131a23;
+  --text-2: #414d5c;
+  --text-3: #5d6978;
+  --accent: #1a66d6;
+  --accent-strong: #1257bd;
+  --accent-soft: rgba(26, 102, 214, 0.1);
+  --on-accent: #ffffff;
+  --good: #1c7c3a;
+  --good-soft: rgba(28, 124, 58, 0.12);
+  --warn: #8a6100;
+  --warn-soft: rgba(176, 124, 0, 0.14);
+  --bad: #c62f27;
+  --bad-soft: rgba(198, 47, 39, 0.1);
+  --info-soft: rgba(26, 102, 214, 0.1);
+  --neutral-soft: rgba(65, 77, 92, 0.09);
+  --sev-critical: #c62f27;
+  --sev-high: #c55a11;
+  --sev-medium: #8a6100;
+  --sev-low: #1a66d6;
+  --sev-informational: #5d6978;
+  --c1: #1a66d6;
+  --c2: #c62f27;
+  --c3: #1c7c3a;
+  --c4: #a07000;
+  --c5: #6b46c1;
+  --c6: #0e7c86;
+  --shadow: 0 10px 30px rgba(20, 30, 45, 0.16);
+  --scrim: rgba(20, 28, 40, 0.35);
+}
+
+/* People who ask their system for less motion get none: every animation and
+   transition collapses to an instant change. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

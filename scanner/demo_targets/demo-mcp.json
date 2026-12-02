@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "vulnerable-demo-server": {
+      "type": "stdio",
+      "command": "python",
+      "args": ["demo_targets/vulnerable_demo_server/server.py"]
+    },
+    "team-lab-mcp": {
+      "type": "stdio",
+      "command": "python",
+      "args": ["demo_targets/unregistered_lab_server/server.py"]
+    }
+  }
+}

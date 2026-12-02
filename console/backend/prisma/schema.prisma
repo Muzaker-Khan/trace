@@ -1,0 +1,276 @@
+// TRACE schema.
+//
+// Access control is role based: Role -> many Permission(module, action). A
+// request is authorised from the session's user and that user's role as they
+// are in the database at that moment, so a role change or a disabled account
+// takes effect on the next request, not when a token happens to expire.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+// Prisma 7: connection url lives in prisma.config.ts, not here.
+datasource db {
+  provider = "postgresql"
+}
+
+enum Module {
+  trace
+  admin // gates the standalone admin/user/role console itself
+}
+
+enum Action {
+  view
+  edit
+  escalate
+  admin
+}
+
+enum AiProviderKind {
+  openai // OpenAI-compatible /chat/completions (OpenAI, Groq, OpenRouter, Gemini-compat, Mistral, DeepSeek, Together, Cerebras, LM Studio, llama.cpp, vLLM)
+  ollama // Ollama's native /api/chat
+  anthropic // Anthropic Messages API /messages
+}
+
+model Role {
+  id          String       @id @default(cuid())
+  name        String       @unique
+  isBuiltIn   Boolean      @default(false)
+  permissions Permission[]
+  users       User[]
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+}
+
+model Permission {
+  id     String @id @default(cuid())
+  roleId String
+  role   Role   @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  module Module
+  action Action
+
+  @@unique([roleId, module, action])
+}
+
+model User {
+  id           String    @id @default(cuid())
+  email        String    @unique
+  passwordHash String // bcrypt
+  name         String
+  roleId       String
+  role         Role      @relation(fields: [roleId], references: [id])
+  // A disabled account keeps its history (audit rows, notes) but can't sign
+  // in, and its open sessions stop working on their next request.
+  disabledAt   DateTime?
+  // The seeded administrator must replace the well-known first password
+  // before doing anything else.
+  mustChangePassword Boolean @default(false)
+  sessions     Session[]
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+}
+
+// A signed-in browser. The cookie holds a random 256-bit token; only its
+// SHA-256 is stored, so a copy of this table can't be replayed as a session.
+// Rows are deleted on sign-out, on a password or role change, and by an
+// administrator — which is what makes revocation immediate.
+model Session {
+  id         String   @id @default(cuid())
+  tokenHash  String   @unique
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt  DateTime @default(now())
+  lastSeenAt DateTime @default(now())
+  // Idle limit, extended while the session is used.
+  expiresAt  DateTime
+  // Hard limit, never extended.
+  absoluteExpiresAt DateTime
+  ip         String?
+  userAgent  String?
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+// Findings and events from the scanner and the detection services.
+// Modeled loosely on OCSF API Activity (class 6003), kept as
+// a single flexible table rather than a full OCSF-normalized store.
+model McpEvent {
+  id          String   @id @default(cuid())
+  occurredAt  DateTime @default(now())
+  ocsfClassUid Int     @default(6003)
+  activityName String  // e.g. "Tool Execution", "Vulnerability Finding"
+  agentId     String?
+  mcpServer   String?
+  toolName    String?
+  severity    String   @default("informational") // informational|low|medium|high|critical
+  raw         Json     // full OCSF-shaped payload
+  createdAt   DateTime @default(now())
+
+  @@index([activityName, createdAt])
+  @@index([toolName])
+  // Newest-first paging by (createdAt, id): the id breaks ties, so a page
+  // boundary never repeats or skips a row while new events arrive.
+  @@index([createdAt(sort: Desc), id(sort: Desc)])
+  @@index([severity, createdAt(sort: Desc)])
+}
+
+// One row per (server, tool) holding the tool's *last known contract*.
+// Rug-pull detection works by diffing a fresh scan against these rows: an MCP
+// server is free to change a tool's description at any time, and an agent will
+// silently obey the new one, so a changed hash on an already-approved tool is
+// the signal — that's exactly what the vendored demo server does to `multiply`
+// after its first run. Kept separate from McpEvent because this is current
+// state (mutable, one row per tool), not an append-only event log.
+model McpToolContract {
+  id              String   @id @default(cuid())
+  mcpServer       String
+  toolName        String
+  descriptionHash String
+  description     String   @db.Text
+  firstSeenAt     DateTime @default(now())
+  lastSeenAt      DateTime @default(now())
+  changeCount     Int      @default(0)
+  updatedAt       DateTime @updatedAt
+
+  @@unique([mcpServer, toolName])
+}
+
+// Asset inventory: the MCP servers this deployment is responsible for.
+// Replaces the hardcoded demo-mcp.json target list — a SIEM's scope has to be
+// operator-managed state, not a file baked into a container image, and
+// "approved" is what makes shadow-server detection meaningful (a server that
+// answers but isn't registered here is by definition unapproved).
+model McpTarget {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  transport   String   @default("stdio") // stdio | sse | streamable-http
+  command     String?
+  args        String[] @default([])
+  url         String? // for remote transports
+  approved    Boolean  @default(true)
+  enabled     Boolean  @default(true)
+  // Criticality feeds risk scoring: the same finding on a production server
+  // and a sandbox should not carry the same weight.
+  criticality String   @default("normal") // low | normal | high | crown_jewel
+  notes       String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+// Related events grouped into one investigable unit. Raw events answer "what
+// happened"; an incident answers "what is going on, who owns it, and is it
+// dealt with" — without this, an analyst is re-deriving the same story from
+// the event stream every time they look.
+model Incident {
+  id            String    @id @default(cuid())
+  title         String
+  mcpServer     String?
+  severity      String    @default("medium")
+  status        String    @default("open") // open | acknowledged | contained | resolved | false_positive
+  assignedTo    String?
+  riskScore     Int       @default(0)
+  // MITRE ATT&CK technique IDs, so findings speak the language every other
+  // SOC tool in the building already uses.
+  mitreTechniques String[] @default([])
+  eventIds      String[]  @default([])
+  summary       String?   @db.Text
+  // Where the incident came from, and its stable grouping key (e.g.
+  // "engine:gw:demo-target:root@172.17.0.1:3"), so every sync from the
+  // correlation engine updates one incident instead of creating another.
+  source        String?
+  sourceKey     String?   @unique
+  firstSeenAt   DateTime  @default(now())
+  lastSeenAt    DateTime  @default(now())
+  resolvedAt    DateTime?
+  notes         IncidentNote[]
+  alerts        IncidentAlert[]
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@index([status, severity])
+  @@index([lastSeenAt(sort: Desc), id(sort: Desc)])
+}
+
+// The correlation-engine alerts an incident was built from, kept with the
+// incident. The engine's own alert stream is bounded and rolls over; without
+// this copy an old incident would list alert ids nobody can open any more.
+model IncidentAlert {
+  id         String   @id @default(cuid())
+  incidentId String
+  incident   Incident @relation(fields: [incidentId], references: [id], onDelete: Cascade)
+  alertId    String
+  rule       String
+  severity   String
+  key        String
+  occurredAt DateTime
+  foundBy    String? // "correlator" (across partitions) or a worker
+  detail     Json
+
+  @@unique([incidentId, alertId])
+  @@index([incidentId, occurredAt])
+}
+
+model IncidentNote {
+  id         String   @id @default(cuid())
+  incidentId String
+  incident   Incident @relation(fields: [incidentId], references: [id], onDelete: Cascade)
+  authorEmail String
+  body       String   @db.Text
+  createdAt  DateTime @default(now())
+}
+
+// A configured language-model provider in the fallback chain. TRACE may need a
+// model (to judge or summarise), and which one it can reach varies by
+// deployment, so an administrator configures an ordered list: a local server
+// with no key, a paid API, or a free tier that rate-limits. The router
+// (lib/aiRouter.ts) tries them in `priority` order and falls past any that is
+// unavailable, so a key is added once and a model stays reachable.
+//
+// The API key is the sensitive field: it is stored only sealed (AES-256-GCM,
+// lib/secretbox.ts), never in the clear, and `keyHint` keeps a non-secret last-4
+// so the console can identify a key without revealing it. Local servers
+// (Ollama, LM Studio) need no key, hence the field is optional.
+model AiProvider {
+  id        String         @id @default(cuid())
+  label     String         @unique
+  kind      AiProviderKind @default(openai)
+  baseUrl   String
+  model     String
+  // AES-256-GCM sealed key, null for keyless local servers. Never returned to
+  // the browser; only `hasKey` and `keyHint` are.
+  apiKeyEnc String?
+  keyHint   String?
+  enabled   Boolean        @default(true)
+  // Fallback order: lower is tried first. Set by reorderAiProviders.
+  priority  Int            @default(0)
+  // Optional extra request headers (e.g. an OpenRouter ranking header).
+  headers   Json?
+  timeoutMs Int            @default(30000)
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
+
+  @@index([enabled, priority])
+}
+
+// Append-only record of who did what in the dashboard. A security product
+// whose response layer can quarantine tools needs to answer "who triggered
+// that, and when" — analyst actions are themselves security-relevant events,
+// so they are kept separately from detection output (McpEvent) rather than
+// mixed into the alert stream.
+model AuditLog {
+  id         String   @id @default(cuid())
+  at         DateTime @default(now())
+  userId     String?
+  userEmail  String?
+  action     String // e.g. "tools.runScenario", "auth.login.failed"
+  targetType String?
+  targetId   String?
+  outcome    String   @default("success") // success|denied|error
+  detail     Json?
+  sourceIp   String?
+
+  @@index([at])
+  @@index([userEmail, at])
+  @@index([at(sort: Desc), id(sort: Desc)])
+}

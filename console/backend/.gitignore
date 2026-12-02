@@ -1,0 +1,6 @@
+node_modules/
+dist/
+.env
+# Auto-generated local encryption key for provider API keys (lib/secretbox.ts).
+# A real deployment sets TRACE_SECRET_KEY from a secret store instead.
+.secret-key

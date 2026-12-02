@@ -1,0 +1,11 @@
+{
+  "version": "1.0",
+  "type": "cedarv1",
+  "cedar": {
+    "policies": [
+      "permit(principal, action, resource);",
+      "forbid(principal, action == Action::\"call_tool\", resource == Tool::\"delete_file\");"
+    ],
+    "entities_json": "[]"
+  }
+}

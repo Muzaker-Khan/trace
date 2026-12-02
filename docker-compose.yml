@@ -1,0 +1,162 @@
+# Every service here drops all Linux capabilities, can't gain new privileges
+# and runs as an unprivileged user (see the Dockerfiles). Ports are published
+# on loopback only: none of these services authenticates its read endpoints,
+# so they are for the TRACE backend on this host, not for the network.
+x-hardened: &hardened
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+
+services:
+  scanner:
+    build: ./scanner
+    image: trace-scanner:dev
+    <<: *hardened
+    ports:
+      - "127.0.0.1:8100:8100"
+    environment:
+      - SNYK_TOKEN=${SNYK_TOKEN:-}
+    restart: unless-stopped
+
+  # Active MCP pentester (pentester). Opt-in via the `pentest` profile
+  # because it sends crafted tool calls: it should run only when deliberately
+  # launched. It needs the control token (the /scan API is token-gated), a
+  # scope allowlist of hosts it may target, and the OAST ports reachable by the
+  # sandboxed targets. Runs as a non-root user with capabilities dropped.
+  pentester:
+    build: ./pentester
+    image: trace-pentester:dev
+    <<: *hardened
+    ports:
+      - "127.0.0.1:8500:8500"
+      - "127.0.0.1:8088:8088" # OAST HTTP collector (confirms blind callbacks)
+      # OAST DNS responder. Published on 15353 to avoid the host's mDNS on 5353;
+      # only needed for nslookup-style exfil, which also needs a real resolvable
+      # TRACE_OAST_DNS_DOMAIN. The HTTP collector above confirms blind calls
+      # without any DNS.
+      - "127.0.0.1:15353:5353/udp"
+    environment:
+      - TRACE_CONTROL_TOKEN=${TRACE_CONTROL_TOKEN:-}
+      # Hosts the pentester may target. Set deliberately; empty means it scans
+      # nothing. The gateway host is the usual value.
+      - TRACE_PENTEST_SCOPE=${TRACE_PENTEST_SCOPE:-host.docker.internal}
+      # Where sandboxed targets reach the OAST collector for blind callbacks.
+      - TRACE_OAST_REACHABLE_HOST=${TRACE_OAST_REACHABLE_HOST:-host.docker.internal}
+      - TRACE_OAST_HTTP_PORT=8088
+      - TRACE_OAST_DNS_PORT=5353
+      # Set a real resolvable domain (its NS pointed here) to also catch
+      # nslookup-style exfil; blank uses HTTP callbacks only.
+      - TRACE_OAST_DNS_DOMAIN=${TRACE_OAST_DNS_DOMAIN:-}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    profiles: ["pentest"]
+    restart: "no"
+
+  detection:
+    build: ./detection
+    image: trace-detection:dev
+    <<: *hardened
+    read_only: true
+    tmpfs: [/tmp]
+    ports:
+      - "127.0.0.1:8200:8200"
+    environment:
+      - TRACE_GATEWAY_URL=http://host.docker.internal:9800/mcp
+      - TRACE_SCANNER_URL=http://scanner:8100
+      # Real scenario tool calls are also published to the correlation
+      # engine (continuous SIEM ingestion). Optional: unset token = skip.
+      - TRACE_ENGINE_URL=http://engine-api:8400
+      - TRACE_CONTROL_TOKEN=${TRACE_CONTROL_TOKEN:-}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    restart: unless-stopped
+
+  # --- TRACE correlation engine (docs/ARCHITECTURE.md) -----------------------
+  # Start with ./engine/start-engine.sh, which also supplies the control token.
+  redis:
+    image: redis:8-alpine
+    # Every write on disk before it is acknowledged. Without this a broker restart
+    # loses whatever is in flight (measured in engine/benchmarks/broker_failure.py),
+    # and the engine recovers from a restart but can't recover lost data.
+    # Known limit: one Redis is a single point of failure while it is down. A
+    # deployment that can't accept that wants Redis replication (or Sentinel).
+    command: ["redis-server", "--save", "", "--appendonly", "yes", "--appendfsync", "always"]
+    security_opt: ["no-new-privileges:true"]
+    ports:
+      - "127.0.0.1:6380:6379"
+    restart: unless-stopped
+
+  engine-api:
+    build: { context: ., dockerfile: engine/Dockerfile }
+    image: trace-engine:dev
+    <<: *hardened
+    read_only: true
+    tmpfs: [/tmp]
+    ports:
+      - "127.0.0.1:8400:8400"
+    environment:
+      - TRACE_REDIS_URL=redis://redis:6379/0
+      - TRACE_CONTROL_TOKEN=${TRACE_CONTROL_TOKEN:-}
+      - TRACE_RESULTS_DIR=/srv/results
+    volumes:
+      - ./results:/srv/results
+    depends_on: [redis]
+    restart: unless-stopped
+
+  engine-correlator:
+    build: { context: ., dockerfile: engine/Dockerfile }
+    image: trace-engine:dev
+    <<: *hardened
+    read_only: true
+    tmpfs: [/tmp]
+    command: ["python", "-m", "trace_engine", "correlator"]
+    environment:
+      - TRACE_REDIS_URL=redis://redis:6379/0
+    depends_on: [redis]
+    restart: unless-stopped
+
+  engine-worker:
+    # `docker compose up --scale engine-worker=N` adds
+    # workers with no config change — partitions rebalance onto them.
+    build: { context: ., dockerfile: engine/Dockerfile }
+    image: trace-engine:dev
+    <<: *hardened
+    read_only: true
+    tmpfs: [/tmp]
+    command: ["python", "-m", "trace_engine", "worker"]
+    environment:
+      - TRACE_REDIS_URL=redis://redis:6379/0
+    depends_on: [redis]
+    # Deliberately not restarted: a worker killed from the dashboard stays
+    # dead, so the takeover of its partitions is visible.
+    restart: "no"
+
+  engine-collector:
+    # The gateway's own audit trail (every tool call, its arguments, its
+    # response and the policy outcome) streamed into the engine — TRACE's
+    # continuous telemetry source. Reads ToolHive's state volume read-only;
+    # that volume is created by proxy/start-demo.sh, hence the profile.
+    build: { context: ., dockerfile: engine/Dockerfile }
+    image: trace-engine:dev
+    <<: *hardened
+    read_only: true
+    tmpfs: [/tmp]
+    # ToolHive writes its audit logs as root, readable by their owner only, so
+    # this one service reads them as root, with no capabilities and a
+    # read-only mount: able to read those files and nothing more.
+    user: "0:0"
+    command: ["python", "-m", "trace_engine", "collector", "--log-dir", "/toolhive-state/logs"]
+    environment:
+      - TRACE_REDIS_URL=redis://redis:6379/0
+    volumes:
+      - trace-toolhive-state:/toolhive-state:ro
+    depends_on: [redis]
+    restart: unless-stopped
+    profiles: ["gateway"]
+
+volumes:
+  trace-toolhive-state:
+    external: true
+
+# Note: proxy/ (ToolHive) is NOT a compose service — it needs
+# docker.sock access and imperative `thv run` commands, not a static compose
+# definition. Start it separately with ./proxy/start-demo.sh.

@@ -1,0 +1,39 @@
+{
+  "name": "trace-standalone-backend",
+  "version": "1.0.0",
+  "description": "TRACE backend — sessions, access control and the console's API.",
+  "main": "src/index.ts",
+  "scripts": {
+    "dev": "node --watch --experimental-strip-types src/index.ts",
+    "typecheck": "tsc",
+    "start": "node --experimental-strip-types src/index.ts",
+    "prisma:generate": "prisma generate",
+    "prisma:migrate": "prisma migrate dev",
+    "prisma:seed": "node --experimental-strip-types prisma/seed.ts",
+    "test": "node --experimental-strip-types --test test/*.test.ts"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "Apache-2.0",
+  "type": "module",
+  "dependencies": {
+    "@prisma/adapter-pg": "7.10.0",
+    "@prisma/client": "7.10.0",
+    "bcryptjs": "3.0.3",
+    "dotenv": "17.4.2",
+    "express": "5.2.1",
+    "pg": "8.23.0"
+  },
+  "devDependencies": {
+    "@types/bcryptjs": "2.4.6",
+    "@types/express": "5.0.6",
+    "@types/node": "22.20.2",
+    "@types/pg": "8.23.1",
+    "prisma": "7.10.0",
+    "typescript": "7.0.2"
+  },
+  "overrides": {
+    "deepmerge-ts": "^8.0.2",
+    "mysql2": "^3.24.4"
+  }
+}

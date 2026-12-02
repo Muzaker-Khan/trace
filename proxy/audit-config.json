@@ -1,0 +1,6 @@
+{
+  "enabled": true,
+  "includeRequestData": true,
+  "includeResponseData": true,
+  "maxDataSize": 8192
+}
