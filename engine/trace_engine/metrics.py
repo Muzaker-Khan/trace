@@ -1,6 +1,6 @@
-"""Turning raw runs into the numbers a PDC report needs.
+"""Turning raw runs into speedup, efficiency and latency figures.
 
-PDC(performance-metrics): definitions used throughout —
+Definitions used throughout —
   speedup      S(p) = T1 / Tp            T1 = the sequential reference run
   efficiency   E(p) = S(p) / p
   Karp-Flatt   e(p) = (1/S - 1/p) / (1 - 1/p)
@@ -137,7 +137,7 @@ def latency_ms(alerts: list[dict]) -> dict:
 
 
 def imbalance(worker_stats: list[dict]) -> dict:
-    """PDC(skew): max/mean of per-worker load. 1.0 is perfect balance; the
+    """Max/mean of per-worker load. 1.0 is perfect balance; the
     slowest worker finishes last, so a value of 1.5 caps speedup at p/1.5."""
     events = [s.get("events", 0) for s in worker_stats]
     busy = [s.get("busy_s", 0.0) for s in worker_stats]

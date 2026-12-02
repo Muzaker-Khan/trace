@@ -38,7 +38,7 @@ def loads(data: bytes | str):
 def stable_id(kind: str, eids) -> str:
     """Deterministic identity from what something is and which events made it.
 
-    PDC(consistency): the same alert or fact derived twice — by a replay after
+    The same alert or fact derived twice — by a replay after
     a worker crash, or by two partitions seeing the same evidence — gets the
     same id, so sinks can drop the duplicate. That turns at-least-once
     delivery into an exactly-once *effect* without distributed transactions.

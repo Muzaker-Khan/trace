@@ -31,7 +31,7 @@ Attack shapes:
   goal_decomposition  — no injection at all: an agent reads a credential in one
                         session and sends data out from another.
 
-PDC(scalability): the generator is seeded and parameterised (events, key
+The generator is seeded and parameterised (events, key
 skew, response size, disorder), so the same workload can be regenerated
 exactly for strong scaling, and grown in proportion to the worker count for
 weak scaling.
@@ -572,7 +572,7 @@ class _Gen:
 
         # Delivery: each event is delayed by up to `disorder_s`, but a session's
         # own events keep their order (one agent emits them sequentially).
-        # PDC(synchronization): this bounded out-of-orderness is exactly what
+        # This bounded out-of-orderness is exactly what
         # the router's watermark (max event time seen - disorder_s) accounts for.
         arrival: dict[str, float] = {}
         last_in_session: dict[str, float] = {}

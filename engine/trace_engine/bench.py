@@ -1,6 +1,6 @@
-"""The experiment harness: every number in the PDC report comes from here.
+"""The experiment harness for the engine's scaling, recovery and correctness experiments.
 
-Experiments (see docs/pdc/EXPERIMENTS.md for hypotheses):
+Experiments (see docs/EXPERIMENTS.md for hypotheses):
   E1 strong scaling   fixed workload; workers 1..8; local / summary / central
   E2 weak scaling     workload grows with the worker count (Gustafson)
   E3 granularity      batch size sweep at fixed workers
@@ -22,7 +22,7 @@ G12: configurations that are compared run interleaved, one pass over all of them
 repetition, each pass starting at a different one. Running each in a block let drift
 in the machine's state look like a difference between designs.
 
-PDC(performance-metrics): each configuration runs `reps` times; results
+Each configuration runs `reps` times; results
 carry the mean and a 95% confidence interval, the absolute baseline time
 (not only ratios), and the exact environment — following Hoefler & Belli,
 "Scientific Benchmarking of Parallel Computing Systems" (SC15).
@@ -57,7 +57,7 @@ from .metrics import amdahl_ceiling, mean_ci95, summarize
 from .node import RunResult
 from .processor import Plan
 
-RESULTS_DIR = Path(os.environ.get("TRACE_RESULTS_DIR", Path(__file__).resolve().parents[3] / "docs" / "pdc" / "results"))
+RESULTS_DIR = Path(os.environ.get("TRACE_RESULTS_DIR", Path(__file__).resolve().parents[2] / "results"))
 
 # cooldown_s: idle time before every timed run. Laptops cap package power:
 # a sustained run drops from turbo to the long-term limit (measured on the
@@ -72,8 +72,8 @@ PRESETS = {
     # five seconds, inside the CPU's turbo budget, so runs of different
     # lengths aren't throttled differently. The configuration for the report.
     "lab": {"events": 30_000, "workers": [1, 2, 4, 8], "reps": 5, "experiments": ["E1", "E2", "E3", "E4", "E5", "E6", "E7", "E8", "E9", "E10", "E11", "E12", "E13", "E14", "E15"], "modes": ["parallel", "distributed"], "cooldown_s": 3.0, "require_ac": True},
-    # Only what the paper reports, on the frozen code. The semester project's scaling
-    # experiments (E1 to E4, E6) stay in the `lab` preset.
+    # Only what the paper reports. The scaling experiments (E1 to E4, E6) stay in the
+    # `lab` preset.
     "paper": {"events": 30_000, "workers": [1, 2, 4, 8], "reps": 5, "experiments": ["E5", "E7", "E8", "E9", "E10", "E11", "E12", "E13", "E14", "E15", "E16"], "modes": ["parallel", "distributed"], "cooldown_s": 2.0, "require_ac": True},
     "full": {"events": 100_000, "workers": [1, 2, 4, 8], "reps": 3, "experiments": ["E1", "E2", "E3", "E4", "E5", "E6", "E7", "E8", "E9", "E10", "E11", "E12", "E13", "E14", "E15"], "modes": ["parallel", "distributed"], "cooldown_s": 5.0, "require_ac": True},
 }
@@ -453,7 +453,7 @@ class Bench:
                 rec["response_bytes"] = size
 
     def e7_verification(self) -> None:
-        """PDC(replication): how much redundant work buys how much protection
+        """How much redundant work buys how much protection
         against a corrupted detector. Worker 0's detector suppresses every
         malicious verdict; policies differ in what gets a second opinion."""
         self.log("E7 verification — a lying worker vs none / random audit / risk-proportional / full replication")

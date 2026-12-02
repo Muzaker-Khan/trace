@@ -1,8 +1,7 @@
 """
-Phase 4.3 — dangerous tool-call sequence/chain detection. Small, duplicated
-category map (mirrors mcp-siem/scanner/heuristics.py's categories, kept
-separate since detection/ and scanner/ are independently deployed services
-for Stage A — see PLAN.md Phase 4).
+Dangerous tool-call sequence/chain detection. Small, duplicated
+category map (mirrors scanner/heuristics.py's categories, kept
+separate since detection/ and scanner/ are independently deployed services).
 """
 
 from dataclasses import dataclass
@@ -18,7 +17,7 @@ TOOL_CATEGORIES: dict[str, str] = {
 }
 
 # (category seen first, category seen after, within N calls) -> chain name/severity.
-# Mirrors the "toxic flow" concept from details.txt: individually-benign calls
+# The "toxic flow" idea: individually-benign calls
 # that form a dangerous chain when sequenced.
 CHAIN_RULES = [
     {
@@ -46,7 +45,7 @@ class ChainAlert:
     second_tool: str
     evidence: str
     # Positions in the input sequence, so a streaming caller (the correlation
-    # engine, mcp-siem/engine) can map an alert back to the exact events that
+    # engine, engine) can map an alert back to the exact events that
     # formed it instead of re-implementing the matching itself.
     first_index: int = -1
     second_index: int = -1

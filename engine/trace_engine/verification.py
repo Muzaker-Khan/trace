@@ -1,14 +1,11 @@
-"""Risk-proportional verification of detection workers (PLAN 12.9).
+"""Risk-proportional verification of detection workers.
 
-The one part of the user's "TrustMesh" idea the research left standing
-(reports/TRACE PDC architecture for MCP SIEM.md, "Risk-proportional
-verification is the only defensible remnant of TrustMesh"): replicating every
-task to catch a faulty worker is long established (BOINC, Sarmenta 2002,
+Replicating every task to catch a faulty worker is long established (BOINC, Sarmenta 2002,
 ClusterBFT), but a SIEM's detection workers have a specific failure mode — a
 detector corrupted by the very input it analyses (prompt-injected LLM judges,
 JudgeDeceiver 2024) quietly reports malicious content as clean.
 
-Design rules taken from that research:
+Design rules:
   * the risk score is computed in the TRUSTED tier (the router), from cheap
     features, before any worker sees the event;
   * a random audit floor applies to every event, so an attacker who keeps
@@ -18,10 +15,9 @@ Design rules taken from that research:
   * the verifier is a separate process; it recomputes the verdict and the
     correlator compares it with what the workers claimed (their alerts).
 
-PDC(replication): selective redundant execution — only the events that would
+Selective redundant execution — only the events that would
 hurt most if a verdict were suppressed are computed twice. Expected escapes
-before a lying worker is caught at audit rate q: about (1 - q) / q (R2's
-model); with risk weighting, malicious-looking content is checked every time.
+before a lying worker is caught at audit rate q: about (1 - q) / q; with risk weighting, malicious-looking content is checked every time.
 
 The verifier can run a different kind of detector from the workers (see
 detectors.py). With the same detector it defends only against a corrupted or

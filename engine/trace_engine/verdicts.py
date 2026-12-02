@@ -1,6 +1,6 @@
 """The verdict log: one event, one verdict, for detectors that vary.
 
-The equivalence in docs/pdc/THEOREM.md assumes an event gets one verdict (A3).
+The equivalence in docs/THEOREM.md assumes an event gets one verdict (A3).
 A language model doesn't provide that by itself: ask twice and the answer can
 change, so a worker that replays after a crash could contradict alerts already
 raised. The log restores the assumption by recording the first answer and
@@ -12,7 +12,7 @@ monitor raises exactly what the undivided monitor raises from that log. Two
 different logs are two different detections, and the experiments report how far
 they differ; that is the detector's instability, not a loss in the division.
 
-PDC(consistency): first writer wins, atomically on the broker, so two workers
+First writer wins, atomically on the broker, so two workers
 racing on one event (a takeover while the old owner is still running) can't
 record different answers. A verdict is keyed by event id, not content, so one
 wrong answer about one event can't be reused for every copy an attacker sends.

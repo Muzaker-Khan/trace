@@ -31,17 +31,17 @@ def route(
     rate: float | None = None,
     tap: Callable[[tuple, int], None] | None = None,
 ) -> dict:
-    """PDC(decomposition, partitioning): domain decomposition of the event
+    """Domain decomposition of the event
     stream. Each event goes to partition hash(key) mod P, so every event of a
     session (or of an agent) lands in the same partition, in arrival order —
     the property all per-key state relies on.
 
-    PDC(granularity): events travel in batches of `batch`. Per-message costs
+    Events travel in batches of `batch`. Per-message costs
     (queue locking, pickling, a Redis round trip, JSON framing) are paid once
     per batch instead of once per event; the price is latency, since an event
     waits for its batch to fill. The batch-size sweep measures that trade.
 
-    PDC(synchronization): every `watermark_every` events the router flushes
+    Every `watermark_every` events the router flushes
     all partitions and then sends a watermark — max event time routed minus
     the bounded disorder. It travels in-band, behind the events it covers, so
     a worker that forwards it has provably processed everything before it.

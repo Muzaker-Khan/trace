@@ -7,7 +7,7 @@ import math
 
 
 def stable_hash(key: str) -> int:
-    """PDC(partitioning): Python's built-in hash() is salted per process
+    """Python's built-in hash() is salted per process
     (PYTHONHASHSEED), so two workers — or a worker and the router — would
     disagree about where a key lives, and per-key state would silently split.
     A keyed digest gives every process on every host the same answer."""
@@ -19,7 +19,7 @@ def partition_of(key: str, partitions: int) -> int:
 
 
 def static_owner(partition: int, workers: int) -> int:
-    """PDC(load-balancing): over-partitioning. The stream is cut into P
+    """Over-partitioning. The stream is cut into P
     logical partitions (P well above the worker count) dealt round-robin to W
     workers, so load evens out across many small pieces, and the same P works
     unchanged for any W — the unit that moves on failure or rescale is the
@@ -30,7 +30,7 @@ def static_owner(partition: int, workers: int) -> int:
 def balanced_rendezvous(partitions: int, workers: list[str]) -> dict[int, str]:
     """Partition -> worker for a live worker set, balanced and stable.
 
-    PDC(load-balancing, fault-tolerance): rendezvous (highest-random-weight)
+    Rendezvous (highest-random-weight)
     hashing — every partition ranks every worker by hash(worker, partition)
     and takes its highest-ranked worker — means that when a worker dies,
     essentially only the partitions it owned move. Plain rendezvous can

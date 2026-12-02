@@ -1,12 +1,10 @@
 """ToolHive audit-log collector: the gateway's own record of every tool call,
 continuously, into the correlation engine.
 
-This is the SIEM's primary telemetry source. Before it, TRACE only saw tool
-calls its own scripted scenarios made (the MCP-XDR research report,
-2026-10-25 §3.2: "continuous, passive capture of every gateway tool call" —
-missing). ToolHive writes one JSON line per audited request into the
+This is TRACE's primary telemetry source: every tool call through the
+gateway, not only the calls of TRACE's own scripted scenarios. ToolHive writes one JSON line per audited request into the
 workload's log file when started with `--audit-config` (see
-mcp-siem/proxy/audit-config.json); verified on ToolHive v0.49.0:
+proxy/audit-config.json); verified on ToolHive v0.49.0:
 
   {"level":"AUDIT","msg":"audit_event","audit_id":"…","type":"mcp_tool_call",
    "outcome":"success"|"denied"|…,"component":"demo-target",
@@ -24,7 +22,7 @@ is grouped by its W3C trace id (`params._meta.traceparent`) when the client
 sends one, and otherwise by (client, server) with a new session after
 SESSION_GAP_S of inactivity — classic sessionization.
 
-PDC(fault-tolerance, consistency): byte offsets per file are stored in Redis
+Byte offsets per file are stored in Redis
 only AFTER the events are on the partition streams, so a crash re-sends
 rather than loses; the audit_id becomes the event id, so a re-sent call
 produces the same alert ids and the sink drops the repeats.
@@ -217,7 +215,7 @@ class AuditCollector:
         for p, evs in batches.items():
             pipe.xadd(self.k.ev(p), {b"b": b"[" + b",".join(evs) + b"]", b"n": len(evs), b"i": repr(now)}, maxlen=STREAM_MAXLEN, approximate=True)
         if max_ts is not None:
-            # PDC(synchronization): the collector is a router too, so it
+            # The collector is a router too, so it
             # emits the in-band watermark behind what it just sent.
             for p in range(self.partitions):
                 pipe.xadd(self.k.ev(p), {b"wm": repr(max_ts - DISORDER_S)}, maxlen=STREAM_MAXLEN, approximate=True)

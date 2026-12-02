@@ -1,10 +1,9 @@
 """
-Phase 4.4 — Intent-vs-Action Divergence Score (IADS). TRACE's flagship
-detection metric per PLAN.md/details.txt's novelty analysis: no shipping
-open-source implementation was found for this (see research memory), so this
-is genuinely hand-built, not a wrapper around someone else's tool.
+Intent-vs-Action Divergence Score (IADS): how far a session's tool calls
+stray from the tools its stated task needs. Written for TRACE; no open-source
+implementation was found to reuse.
 
-Stage A version is deliberately simple — a stated intent maps to an expected
+This version is deliberately simple — a stated intent maps to an expected
 set of tool names; actual calls outside that set count as divergence,
 weighted up when they touch a dangerous category. This is a real, scored,
 auditable metric (not a black box), which is the actual research claim —

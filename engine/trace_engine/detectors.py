@@ -19,7 +19,7 @@ cost, and all three are measured:
 `none` never flags anything, for measuring what the behavior-only rules find on
 their own. `flaky:<p>` flips a pattern verdict with probability p; only tests use it.
 
-PDC(decomposition): a verdict needs nothing but the one response, so this is the
+A verdict needs nothing but the one response, so this is the
 embarrassingly parallel part of the pipeline. The slower the detector, the more
 dividing the work pays.
 """

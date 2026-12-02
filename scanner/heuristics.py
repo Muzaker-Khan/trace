@@ -3,11 +3,10 @@ TRACE's own tool-risk heuristics — the layer that works even when the
 wrapped scanners (snyk/agent-scan, cisco mcp-scanner) can't reach an external
 backend (e.g. no SNYK_TOKEN configured). Not a replacement for those tools'
 real analysis — a fallback/complement so findings aren't 100% dependent on a
-third-party account. See PLAN.md Phase 2 and CREDITS.md.
+third-party account. See CREDITS.md.
 
-TEMP(stageA): keyword-based heuristics are deliberately simple for the
-semester demo. Phase 4's detection engine is where real behavioral/semantic
-analysis belongs — this module only looks at static tool name/description
+Limitation: the keyword heuristics are deliberately simple. Behavioral and
+semantic analysis belongs to the runtime detection — this module only looks at static tool name/description
 text, never runtime behavior.
 """
 

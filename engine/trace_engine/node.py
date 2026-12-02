@@ -21,7 +21,7 @@ VERIFIER_PARTITION = -1
 class AlertSink:
     """Deduplicating alert store.
 
-    PDC(consistency): delivery into the sink is at-least-once (a recovered
+    Delivery into the sink is at-least-once (a recovered
     worker re-sends whatever it produced after its last checkpoint), and the
     sink is idempotent: alerts are keyed by a content-derived id, so a
     duplicate is counted and dropped. At-least-once + idempotent sink =
@@ -49,7 +49,7 @@ class CorrelatorNode:
     the full detection state machine over the enriched events partitions
     forwarded; in `local` it only collects alerts.
 
-    PDC(serial-fraction): this stage is a single process in every parallel
+    This stage is a single process in every parallel
     run, so whatever work it does per event is the serial part Amdahl's law
     charges against speedup. The strategies differ mainly in how much they
     push through here — `central` sends everything, `summary` only facts.
@@ -117,7 +117,7 @@ class CorrelatorNode:
                 self.central.process(ToolEvent.from_wire(e), out, ingest)
             new.extend(out.alerts)
 
-        # PDC(synchronization): the global watermark is the minimum over
+        # The global watermark is the minimum over
         # every partition's in-band watermark — event time is only "done"
         # once the slowest partition has passed it.
         for p, ts in msg.get("wm", {}).items():
@@ -157,7 +157,7 @@ class CorrelatorNode:
             self.sink.add(a, now)
 
     def snapshot(self, max_ids: int = 20_000) -> dict:
-        """PDC(fault-tolerance): the correlator's own checkpoint — buffered
+        """The correlator's own checkpoint — buffered
         facts, per-partition watermarks and the most recent alert ids (so a
         restarted sink still recognises duplicates). Without it the
         correlator was the one stage whose state a crash lost."""

@@ -2,7 +2,7 @@
 
 A PartitionProcessor owns every session that hashes to its partition and
 runs TRACE's detections over them: response injection, the chain rules and
-IADS from mcp-siem/detection, and the session-scoped injection->egress rule.
+IADS from detection, and the session-scoped injection->egress rule.
 For rules that join events from other sessions or agents it derives facts,
 and the Plan decides whether those facts are joined here or shipped.
 
@@ -55,7 +55,7 @@ PARTITION_KEYS = ("session", "agent")
 class Plan:
     """Where each rule runs, given how the stream is partitioned.
 
-    PDC(partitioning, consistency): a join can run inside one partition only
+    A join can run inside one partition only
     if the partitioning key determines the join key — the co-partitioning
     condition from distributed query processing. Every session belongs to one
     agent, so partitioning by agent co-locates all of an agent's sessions and
@@ -183,7 +183,7 @@ GLOBAL_PLAN = Plan("summary", "global")
 class SessionState:
     """Keyed state for one session.
 
-    PDC(partitioning): this is the state a partition owns exclusively. No
+    This is the state a partition owns exclusively. No
     other worker ever reads or writes it, which is why workers never need a
     lock — ownership, not mutual exclusion, keeps it consistent.
     """
@@ -250,7 +250,7 @@ class PartitionProcessor:
                 # What a call touched can depend on its response, so it is
                 # worked out here, while the response is still at hand.
                 ev.enrich["fl"] = flow_of(ev.tool, ev.enrich["cat"], ev.args, ev.agent, ev.response)
-                # PDC(communication-cost): the central correlator needs the
+                # The central correlator needs the
                 # verdict, not the kilobytes of response it was computed from.
                 ev.response = ""
                 if self.plan.strategy == "thin":
@@ -280,7 +280,7 @@ class PartitionProcessor:
     def enrich(self, ev: ToolEvent) -> dict:
         """Per-event, stateless analysis — the CPU-heavy part of the pipeline.
 
-        PDC(decomposition): this needs nothing but the event itself, so it is
+        This needs nothing but the event itself, so it is
         embarrassingly parallel; it is also where most of the CPU time goes
         (the injection scan walks every character of every tool response),
         which is what gives partitioned execution something to speed up.
@@ -403,7 +403,7 @@ class PartitionProcessor:
                 )
 
         # --- facts for rules that may span sessions and agents --------------
-        # PDC(communication-cost): the worker reports only what could matter.
+        # The worker reports only what could matter.
         # Reads wait until the session does something taint could flow into.
         reads, writes = en["fl"] if "fl" in en else flow_of(ev.tool, cat, ev.args, ev.agent, ev.response)
         for resource in reads:
@@ -412,7 +412,7 @@ class PartitionProcessor:
         is_cred = cat == "credential_access"
         if writes or is_cred or external:
             self.report_reads(ev.session, ev.agent, out, ingest_at)
-        # PDC(consistency): what a write carries is worked out here, from one session's text, so it
+        # What a write carries is worked out here, from one session's text, so it
         # is session evidence like any other fact and the correlator's rules stay monotone.
         via = None
         if "wm" in en:
@@ -471,7 +471,7 @@ class PartitionProcessor:
         if self.local is not None:
             self.local.add(fact, out.alerts)
         elif self.plan.ships_facts():
-            # PDC(message-passing): evidence this partition cannot judge alone
+            # Evidence this partition cannot judge alone
             # leaves as a message; nothing else about the session does.
             out.facts.append(fact)
         elif self.stage is not None:
@@ -494,7 +494,7 @@ class PartitionProcessor:
                     self.stage.forget(sid)
 
     def snapshot(self) -> dict:
-        """PDC(fault-tolerance): everything needed to resume this partition on
+        """Everything needed to resume this partition on
         another worker. Small by construction — open sessions plus the facts
         still inside a join window — which keeps checkpoints cheap enough to
         take every few hundred events."""

@@ -2,16 +2,16 @@
 
 Pipeline: router (this process) -> W partition workers -> 1 correlator.
 
-PDC(pipeline): three stages run concurrently — while the router is still
+Three stages run concurrently — while the router is still
 splitting batch k+1, workers analyse batch k and the correlator merges the
 output of batch k-1.
 
-PDC(message-passing): the processes share no memory. Everything moves as
+The processes share no memory. Everything moves as
 bytes through multiprocessing queues (pipes underneath), so this runtime has
 the same communication structure as the distributed one, with a kernel pipe
 in place of a network broker.
 
-PDC(backpressure): every queue is bounded. When workers fall behind, the
+Every queue is bounded. When workers fall behind, the
 router blocks on put() instead of buffering without limit — the producer is
 slowed to the speed of the slowest consumer, and memory stays flat.
 
@@ -46,7 +46,7 @@ def _ship(out_q, msg: dict, stats: dict) -> None:
 
 
 def _ship_keyed(keyed: list, shard_qs: list, ingest: float, stats: dict) -> None:
-    """PDC(partitioning): records with the same join key meet on one shard."""
+    """Records with the same join key meet on one shard."""
     by_shard: dict[int, list] = {}
     for key, rec in keyed:
         by_shard.setdefault(partition_of(key, len(shard_qs)), []).append(rec)
@@ -55,7 +55,7 @@ def _ship_keyed(keyed: list, shard_qs: list, ingest: float, stats: dict) -> None
 
 
 def worker_loop(w: int, owned: list[int], plan_d: dict, in_q, out_q, barrier, lie_rate: float = 0.0, shard_qs: list | None = None, lie_selectively: bool = False) -> None:
-    """PDC(partitioning): this worker exclusively owns the partitions in
+    """This worker exclusively owns the partitions in
     `owned` — all their keyed state lives here and nowhere else."""
     plan = Plan.from_dict(plan_d)
     catalog = Catalog()
@@ -109,11 +109,11 @@ def worker_loop(w: int, owned: list[int], plan_d: dict, in_q, out_q, barrier, li
 
 
 def verifier_loop(v_q, out_q, barrier, detector: str = "pattern") -> None:
-    """PDC(replication): an independent process that recomputes the verdict
+    """An independent process that recomputes the verdict
     for the events the router selected. It never sees the workers' output,
     and the workers never learn what it checks.
 
-    PDC(synchronization): it forwards watermarks like a partition does, behind
+    It forwards watermarks like a partition does, behind
     the verdicts they cover, because a late verdict can still start a chain."""
     checker = get_detector(detector)
     barrier.wait()
@@ -188,7 +188,7 @@ def run_parallel(
     in_qs = [ctx.Queue(maxsize=queue_depth) for _ in range(workers)]
     out_q = ctx.Queue(maxsize=queue_depth * workers * 4)
     res_q = ctx.Queue()
-    # PDC(synchronization): a barrier is the start line — every process has
+    # A barrier is the start line — every process has
     # imported, built its state and is waiting before the clock starts, so
     # process start-up (hundreds of ms under spawn) is not counted as work.
     shard_count = (shards or max(2, workers // 2)) if plan.strategy == "rekey" else 0

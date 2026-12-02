@@ -2,7 +2,7 @@
 
   generate   write a labelled synthetic workload to a .jsonl file
   run        one run of one configuration, printed as JSON
-  bench      the experiment matrix -> docs/pdc/results/<stamp>-<preset>/
+  bench      the experiment matrix -> results/<stamp>-<preset>/
   worker     a long-running distributed worker (docker compose service)
   correlator a long-running correlator for live mode (docker compose service)
   collector  tails ToolHive's audit logs into the live pipeline (docker compose service)

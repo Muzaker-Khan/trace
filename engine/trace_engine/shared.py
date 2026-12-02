@@ -5,7 +5,7 @@ payload that scores one way in the scanner and another way at runtime is the
 worst failure mode this project can have. So the engine does not carry its
 own copies of the injection patterns, chain rules or IADS — it imports the
 scanner's and detection service's modules directly. In a checkout they are
-siblings (mcp-siem/scanner, mcp-siem/detection); the engine's Docker image
+siblings (scanner, detection); the engine's Docker image
 copies them into the same relative layout so this resolves identically there.
 """
 
@@ -13,12 +13,12 @@ import os
 import sys
 from pathlib import Path
 
-_MCP_SIEM = Path(os.environ.get("TRACE_MCP_SIEM_DIR", Path(__file__).resolve().parents[2]))
+_SERVICES = Path(os.environ.get("TRACE_SERVICES_DIR", Path(__file__).resolve().parents[2]))
 
 # Appended, not prepended: these directories must never shadow the stdlib or
 # the engine's own package.
 for _sub in ("scanner", "detection"):
-    _p = str(_MCP_SIEM / _sub)
+    _p = str(_SERVICES / _sub)
     if _p not in sys.path:
         sys.path.append(_p)
 

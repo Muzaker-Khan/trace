@@ -13,12 +13,12 @@ key is prefixed with the run id, so concurrent runs never collide):
   {run}:pos        last processed offset per partition (to measure replay on takeover)
   {run}:ready/go/done, {run}:takeovers, {run}:stats — harness bookkeeping
 
-PDC(partitioning, load-balancing): a Redis consumer group hands each entry to
+A Redis consumer group hands each entry to
 whichever consumer is free, which would scatter one session's events across
 workers and break keyed state. So the stream is split Kafka-style instead:
 one stream per logical partition, each owned by exactly one worker at a time.
 
-PDC(fault-tolerance): ownership is a lease. A worker that stops renewing
+Ownership is a lease. A worker that stops renewing
 (crash, network partition, GC pause) loses its partitions when the lease
 expires; survivors see its heartbeat go stale, recompute the assignment and
 take its partitions over by restoring the last checkpoint and replaying the
@@ -26,7 +26,7 @@ stream from the checkpointed offset. Replay re-sends some output; every
 alert and fact has a content-derived id, so the sink drops the repeats —
 at-least-once processing with an exactly-once effect on the alert set.
 
-PDC(fault-tolerance): the broker can fail too. Every client retries through an
+The broker can fail too. Every client retries through an
 outage, and each worker notices a restart because the broker's run id changes. It
 can't tell which of its acknowledged writes survived, so it goes back to its last
 checkpoint and replays, and the sink drops whatever turns out to be a repeat. What
@@ -64,7 +64,7 @@ if redis.call('GET', KEYS[1]) == ARGV[1] then
 end
 return 0
 """
-# PDC(coordination, fault-tolerance): a fenced checkpoint. The ownership check
+# A fenced checkpoint. The ownership check
 # and the write happen in one atomic script, so a worker that has lost its
 # lease (and doesn't know it yet) can never overwrite the checkpoint of the
 # worker that took over — the classic fencing-token problem, solved by
@@ -169,7 +169,7 @@ class DistributedWorker:
     # --- membership, leases, checkpoints ------------------------------------
 
     def heartbeat(self) -> None:
-        """PDC(fault-tolerance): failure detection by heartbeat timeout — the
+        """Failure detection by heartbeat timeout — the
         only failure signal available in an asynchronous system, and why a
         dead worker and a very slow one look identical for lease_ms."""
         self.r.hset(self.k.hb, self.me, time.time())
@@ -258,7 +258,7 @@ class DistributedWorker:
     def step(self, block_ms: int = 100) -> int:
         """Read and process a bounded slice of what is pending.
 
-        PDC(granularity, fault-tolerance): a step is bounded in *time*, not
+        A step is bounded in *time*, not
         just in entries. Heartbeats and lease renewals run between steps, so
         a step that outlives the lease makes a perfectly healthy worker look
         dead — it loses its own partitions mid-step, re-acquires them,
@@ -358,7 +358,7 @@ def worker_main(url: str, run: str, plan_d: dict, partitions: int, name: str, ex
         w.heartbeat()
     w.rebalance()
     w.r.incr(w.k.ready)
-    # PDC(synchronization): a distributed barrier on the broker — every
+    # A distributed barrier on the broker — every
     # process announces itself on `ready`, then blocks until the driver
     # releases `go`. No shared memory is involved, so it works across hosts.
     w.r.blpop([w.k.go], timeout=60)
@@ -473,7 +473,7 @@ def run_distributed(
                 pending = 0
 
         def throttle() -> None:
-            # PDC(backpressure): credit-based flow control. The broker would
+            # Credit-based flow control. The broker would
             # happily buffer the whole stream; capping events in flight keeps
             # memory bounded and makes the router feel the workers' speed. The
             # wait is bounded, because a broker that lost its data also lost

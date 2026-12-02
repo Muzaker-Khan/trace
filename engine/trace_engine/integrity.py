@@ -48,7 +48,7 @@ class ChainWriter:
         seq = self.seq
         self.prev = tag
         self.seq += 1
-        self._key = _next_key(self._key)  # PDC(fault-tolerance): forward security, the old key is gone
+        self._key = _next_key(self._key)  # Forward security, the old key is gone
         return seq, tag.hex()
 
     def anchor(self) -> tuple[int, str]:

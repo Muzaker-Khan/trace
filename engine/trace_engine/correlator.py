@@ -30,7 +30,7 @@ The last rule needs no path between the two events at all: flagged content named
 destination, and something later sent there. So it still works when the link is a
 recall that no tool call shows, and across every agent the monitor watches.
 
-PDC(consistency): none of these rules uses negation or aggregation, so the
+None of these rules uses negation or aggregation, so the
 program is monotone: more facts can only add conclusions, never retract one.
 By the CALM theorem (Hellerstein & Alvaro, CACM 2020) a monotone program
 reaches the same result under any delivery order, with no coordination. Alert
@@ -38,12 +38,12 @@ ids depend only on the rule and the evidence named in the rule's head, never on
 the path that proved it, so the alert SET is the fixed point itself. The chain
 in an alert's detail is one valid proof; which one may vary with arrival order.
 
-PDC(communication-cost): semi-join reduction (Bernstein & Chiu, 1981). A
+Semi-join reduction (Bernstein & Chiu, 1981). A
 partition never ships a fact that cannot take part in a match: only external
 sends, credential reads, shared-resource writes, and reads by sessions that go
 on to one of those.
 
-PDC(synchronization): every step of a chain is strictly later than its cause,
+Every step of a chain is strictly later than its cause,
 and watermarks say that everything up to w has been delivered. So once
 w > t, a fact at time t has its final status and can be dropped unless it is
 itself tainted. State therefore follows the number of tainted items, not the
@@ -159,7 +159,7 @@ class FactCorrelator:
     def add(self, fact: Fact, alerts: list[Alert]) -> None:
         fid = fact.fid
         if fid in self._seen:
-            # PDC(fault-tolerance): replay after a worker failure re-sends
+            # Replay after a worker failure re-sends
             # facts. Set semantics make that harmless; this only saves work.
             self.duplicate_facts += 1
             return

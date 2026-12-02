@@ -174,7 +174,7 @@ def health():
 
 @app.get("/status")
 def status():
-    """PDC(load-balancing, fault-tolerance): the live picture of the cluster —
+    """The live picture of the cluster —
     who is alive, who owns which partition, and how far behind each
     partition's consumer is."""
     try:

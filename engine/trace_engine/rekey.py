@@ -11,7 +11,7 @@ what its own worker saw, so a chain that passes through a second resource needs
 another stage per hop, or a feedback loop. The experiments measure that against
 the fixed point in correlator.py.
 
-PDC(partitioning): the shard is hash(join key) mod K, so a rule's evidence is
+The shard is hash(join key) mod K, so a rule's evidence is
 co-located by construction.
 """
 

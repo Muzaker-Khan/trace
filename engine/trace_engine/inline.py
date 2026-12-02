@@ -57,9 +57,9 @@ vouch for another's sends. A session the host never placed is vouched for by the
 Fails closed where it matters: a send that can't get a verdict in time is denied, a recall that
 can't get one returns no notes, and a text that can't be scanned stops its session's sends until
 an operator releases it. Every other call is forwarded without waiting. Decisions read the
-correlator's state and add nothing to it, so the guarantee in docs/pdc/THEOREM.md is untouched.
+correlator's state and add nothing to it, so the guarantee in docs/THEOREM.md is untouched.
 
-TEMP(stageA): state isn't evicted, because forgetting a session must not unblock it. A long-running
+Limitation: state isn't evicted, because forgetting a session must not unblock it. A long-running
 deployment needs eviction that keeps blocks, tied to the retention period.
 """
 
@@ -79,7 +79,7 @@ UNKNOWN = "unknown"
 HIGH, LOW = "high", "low"
 WHOLE_STORE = "memory:*"
 RETENTION_S = 90 * 86400.0
-MAX_NAMED = 10  # see docs/pdc/results/public/named_limit.json
+MAX_NAMED = 10  # measured by benchmarks/named_limit.py
 # What a flag the judge overruled still does to a send. Chosen on development data before the held-out
 # trials were replayed: with a judge that cleared every flag, the live development attacks' sends to the
 # attacker were all stopped by "named" (48 of 48) and "session", against 12 with "off" and 41 with

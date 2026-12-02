@@ -1,8 +1,6 @@
 """OCSF 1.9 output for engine events and alerts.
 
-Closes the interoperability gap the MCP-XDR research report (2026-10-25,
-§10.2 #7) recorded — "the current payload is OCSF-inspired but incomplete" —
-using what the 2026-10-31 research found current:
+The mapping, against OCSF 1.9:
 
   tool call -> API Activity (class 6003, category 6) with the AI Operation
                profile, which OCSF 1.9.0 (2026-08) lists as applicable to 6003

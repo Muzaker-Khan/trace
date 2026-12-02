@@ -54,7 +54,7 @@ CORR_CHECKPOINT_S = 5.0
 
 
 def run_live_correlator(url: str, partitions: int, run: str = LIVE_RUN, stop=None, start: bytes = b"$") -> None:
-    """PDC(fault-tolerance): the correlator checkpoints its join state,
+    """The correlator checkpoints its join state,
     watermarks, recent alert ids and stream offset every CORR_CHECKPOINT_S,
     in the SAME Redis transaction as the alerts it publishes. A restarted
     correlator resumes from that point: buffered facts survive (so a chain
